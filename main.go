@@ -1,32 +1,23 @@
 package main
 
 import (
-	"database/sql"
+	"crud-go/servidor"
 	"fmt"
 	"log"
+	"net/http"
 
-	_ "github.com/lib/pq"
+	"github.com/gorilla/mux"
 )
 
 func main(){
 
-	stringConexao := "postgres://golang:golang@localhost:5432/Devbook?sslmode=disable&TimeZone=America%2FSao_Paulo"
-	db, erro := sql.Open("postgres", stringConexao)
-	if erro != nil {
-		log.Fatal(erro)
-	}
+	router := mux.NewRouter()
 
-	defer db.Close()
+	router.HandleFunc("/usuarios", servidor.CriarUsuario).Methods(http.MethodPost)
 
-	if erro = db.Ping(); erro != nil {
-		log.Fatal(erro)
-	}
+	
+	fmt.Println("Server is running on port 5000")
+	log.Fatal(http.ListenAndServe(":5000", router))
 
-	fmt.Println("Conexão está aberta")
 
-	linhas, erro := db.Query("SELECT * FROM usuarios")
-	if erro != nil {
-		log.Fatal(erro)
-	}
-	defer linhas.Close()
 }
