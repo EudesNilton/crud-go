@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 
 	"crud-go/banco"
+
+	"github.com/gorilla/mux"
 )
 
 type usuario struct {
@@ -98,5 +101,38 @@ func BuscarUsuarios(w http.ResponseWriter, r *http.Request) {
 
 // BuscarUsuario busca um usuário específico utilizando o ID fornecido na URL 
 func BuscarUsuario(w http.ResponseWriter, r *http.Request) {
+	parametros := mux.Vars(r)
 
+	ID, erro := strconv.ParseUint(parametros["id"], 10, 32)
+	if erro != nil {
+		w.Write([]byte("Erro ao converter o ID para inteiro"))
+		return
+	}
+
+	db, erro := banco.Conectar()
+	if erro != nil {
+		w.Write([]byte("Erro ao conectar ao banco de dados"))
+		return
+	}
+	defer db.Close()
+
+	linha, erro := db.Query("SELECT * FROM usuarios WHERE id = $1", ID)
+	if erro != nil {
+		w.Write([]byte("Erro ao buscar usuário"))
+		return
+	}
+	defer linha.Close()
+
+	var usuario usuario 
+	if linha.Next(){
+		if erro := linha.Scan(&usuario.ID, &usuario.Nome, &usuario.Email); erro != nil {
+			w.Write([]byte("Erro ao escanear usuário"))
+			return
+		}
+	}
+
+	if erro := json.NewEncoder(w).Encode(usuario); erro != nil {
+		w.Write([]byte("Erro ao converter usuário para JSON"))
+		return
+	}
 }
